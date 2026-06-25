@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Москва → Петербург · 3–5 июля 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D0F16;--s1:#12151E;--s2:#181C27;--card:#1D2130;--card2:#242840;
+  --accent:#D4962E;--accent-g:rgba(212,150,46,.12);--accent-b:rgba(212,150,46,.22);
+  --text:#DCE3EF;--muted:#515A6E;--muted2:#828DA0;
+  --green:#2DD4A8;--green-g:rgba(45,212,168,.1);--green-b:rgba(45,212,168,.22);
+  --red:#EF7070;--blue:#5B9BD5;
+  --border:rgba(255,255,255,.055);--border2:rgba(255,255,255,.11)
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Outfit',system-ui,sans-serif;font-size:14px;line-height:1.5}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.18)}
+/* ── Layout ── */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:272px;min-width:272px;background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.main{flex:1;overflow-y:auto;background:var(--bg);transition:background .7s ease}
+/* ── Sidebar Header ── */
+.header{padding:16px 16px 13px;border-bottom:1px solid var(--border);position:relative;background:linear-gradient(180deg,rgba(212,150,46,.04) 0%,transparent 100%)}
+.header::after{content:'';position:absolute;bottom:-1px;left:0;width:55%;height:1px;background:linear-gradient(90deg,var(--accent),transparent)}
+.header-title{font-size:13px;font-weight:600;letter-spacing:.01em}
+.header-sub{font-size:11px;color:var(--muted2);margin-top:3px}
+/* ── Filter Tabs ── */
+.filter-tabs{display:flex;gap:5px;padding:9px 10px;border-bottom:1px solid var(--border)}
+.ftab{padding:5px 10px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--muted2);background:transparent;transition:all .2s cubic-bezier(.16,1,.3,1);font-family:inherit;letter-spacing:.01em}
+.ftab.active{background:var(--accent);color:#0D0F16;border-color:var(--accent);box-shadow:0 2px 14px rgba(212,150,46,.3)}
+.ftab:hover:not(.active){border-color:var(--border2);color:var(--text);background:var(--s2)}
+/* ── Train List ── */
+.trains-list{flex:1;overflow-y:auto;padding:6px}
+.trains-list::-webkit-scrollbar{width:3px}.trains-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.section-label{font-size:9px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.9px;padding:10px 8px 4px;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.train-item{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:9px;cursor:pointer;transition:all .18s cubic-bezier(.16,1,.3,1);margin-bottom:1px;border:1px solid transparent;position:relative;overflow:hidden}
+.train-item::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:2px;height:0;background:var(--accent);border-radius:0 2px 2px 0;transition:height .22s cubic-bezier(.16,1,.3,1)}
+.train-item:hover{background:var(--s2)}
+.train-item.selected{background:var(--s2);border-color:var(--accent-b)}
+.train-item.selected::before{height:54%}
+.train-thumb{width:54px;height:38px;border-radius:7px;flex-shrink:0;overflow:hidden;position:relative;background:var(--card)}
+.train-thumb img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1;transition:transform .35s ease}
+.train-item:hover .train-thumb img{transform:scale(1.06)}
+.train-thumb-fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:0}
+.train-item-info{flex:1;min-width:0}
+.train-item-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.train-item-sub{font-size:10px;color:var(--muted2);margin-top:1px}
+.train-item-price{font-size:11px;font-weight:600;color:var(--accent);white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.double-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:4px;vertical-align:middle;box-shadow:0 0 0 2px rgba(45,212,168,.2)}
+/* ── Welcome ── */
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:40px;gap:14px;position:relative;overflow:hidden}
+.welcome::before{content:'';position:absolute;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,rgba(212,150,46,.07) 0%,transparent 70%);animation:pulseGlow 5s ease-in-out infinite;pointer-events:none}
+.welcome h2{font-size:21px;color:var(--muted2);font-weight:600;letter-spacing:-.01em}
+.welcome p{color:var(--muted);max-width:260px;font-size:13px;line-height:1.65}
+/* ── Detail ── */
+.detail{padding:22px;max-width:860px;animation:fadeInUp .28s cubic-bezier(.16,1,.3,1)}
+/* ── Gallery ── */
+.gallery{position:relative;border-radius:14px;overflow:hidden;margin-bottom:18px;background:var(--s2);height:260px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.gallery-slides{display:flex;height:100%;transition:transform .32s cubic-bezier(.16,1,.3,1)}
+.gallery-slide{min-width:100%;height:100%;position:relative;overflow:hidden}
+.gallery-slide img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:1}
+.gallery-slide-fb{position:absolute;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;font-size:44px;opacity:.35}
+.gallery-slide-ov{position:absolute;inset:0;z-index:2;background:linear-gradient(to top,rgba(0,0,0,.6) 0%,rgba(0,0,0,.08) 45%,transparent 70%)}
+.gallery-cap{position:absolute;bottom:12px;left:16px;z-index:3;font-size:11px;color:rgba(255,255,255,.82);font-weight:500;text-shadow:0 1px 5px rgba(0,0,0,.9);letter-spacing:.025em}
+.gallery-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;z-index:4;transition:all .15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.gallery-nav:hover{background:rgba(0,0,0,.6);border-color:rgba(255,255,255,.24)}
+.gallery-prev{left:10px}.gallery-next{right:10px}
+.gallery-dots{position:absolute;bottom:12px;right:16px;display:flex;gap:5px;z-index:4;align-items:center}
+.gallery-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.3);cursor:pointer;transition:all .25s cubic-bezier(.16,1,.3,1)}
+.gallery-dot.active{background:rgba(255,255,255,.9);width:18px;border-radius:3px}
+.double-tag{position:absolute;top:12px;left:14px;background:var(--green);color:#0A1A14;font-size:10px;font-weight:700;padding:4px 10px;border-radius:6px;z-index:4;letter-spacing:.04em}
+/* ── Train Header ── */
+.train-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:12px}
+.train-header-left h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.train-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted2);margin-top:2px;letter-spacing:.04em}
+.train-desc{font-size:12px;color:var(--muted2);margin-top:4px;line-height:1.5}
+.badge-double{display:inline-flex;align-items:center;gap:5px;background:var(--green-g);border:1px solid var(--green-b);color:var(--green);font-size:11px;padding:5px 12px;border-radius:20px;font-weight:600;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+/* ── Info Boxes ── */
+.warn-box{display:flex;gap:10px;align-items:flex-start;background:rgba(239,112,112,.07);border:1px solid rgba(239,112,112,.18);border-radius:10px;padding:12px 14px;font-size:12px;color:#FBBCBC;margin-bottom:12px;line-height:1.55;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.couple-box{display:flex;gap:10px;align-items:flex-start;background:rgba(45,212,168,.07);border:1px solid rgba(45,212,168,.18);border-radius:10px;padding:12px 14px;font-size:12px;color:#9AE8D6;margin-bottom:12px;line-height:1.55;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.couple-box b{color:#C5F5EA;font-weight:600}
+/* ── Dir Tabs ── */
+.dir-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px}
+.dir-tab{padding:10px 20px;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s;letter-spacing:.01em;font-family:inherit}
+.dir-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.dir-tab:hover:not(.active){color:var(--text)}
+.dir-content{display:none}.dir-content.active{display:block}
+/* ── Route Card ── */
+.route-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+.route-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--accent-b),transparent 60%)}
+.route-times{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.route-time .time{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-.025em}
+.route-time .city{font-size:10px;color:var(--muted2);margin-top:3px;font-weight:500;text-transform:uppercase;letter-spacing:.07em}
+.route-line{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.route-line-bar{width:100%;height:1px;background:var(--border2);position:relative}
+.route-line-bar::before,.route-line-bar::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--muted2);position:absolute;top:-2.5px}
+.route-line-bar::before{left:0}.route-line-bar::after{right:0}
+.route-dur{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;letter-spacing:.02em}
+.route-meta{font-size:11px;color:var(--muted2);display:flex;gap:12px;flex-wrap:wrap;margin-top:2px}
+.note-box{background:rgba(212,150,46,.06);border:1px solid rgba(212,150,46,.18);border-radius:9px;padding:10px 14px;font-size:12px;color:#E8C87A;margin-top:12px;line-height:1.6}
+/* ── Wagons ── */
+.wagons-head{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:10px;flex-wrap:wrap}
+.wagons-label{font-size:9px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.check-btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#0D0F16;font-size:11px;font-weight:700;padding:8px 14px;border-radius:8px;text-decoration:none;transition:all .2s cubic-bezier(.16,1,.3,1);letter-spacing:.01em;box-shadow:0 2px 14px rgba(212,150,46,.22);font-family:inherit}
+.check-btn:hover{background:#E0A235;transform:translateY(-1px);box-shadow:0 5px 22px rgba(212,150,46,.4)}
+.check-btn:active{transform:translateY(0) scale(.98)}
+.avail-note{font-size:11px;color:var(--muted);margin-bottom:10px;font-style:italic;line-height:1.5}
+.wagons-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}
+.wagon-card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:13px;position:relative;transition:all .2s cubic-bezier(.16,1,.3,1);overflow:hidden}
+.wagon-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);opacity:.35;border-radius:11px 11px 0 0}
+.wagon-card.bed{border-color:var(--green-b);background:rgba(45,212,168,.05)}
+.wagon-card.bed::before{background:var(--green);opacity:.65}
+.wagon-card:hover{border-color:var(--border2);transform:translateY(-1px);box-shadow:0 6px 22px rgba(0,0,0,.3)}
+.wagon-type{font-size:12px;font-weight:600;margin-bottom:2px;letter-spacing:.01em}
+.wagon-class{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}
+.wagon-price{font-size:20px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;letter-spacing:-.02em}
+.wagon-per{font-size:10px;color:var(--muted2)}
+.wagon-total{font-size:10px;color:var(--muted2);margin-top:4px;font-family:'JetBrains Mono',monospace}
+.wagon-cap{font-size:10px;color:var(--blue);margin-top:5px;font-weight:500}
+.wagon-feats{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.wagon-feats span{font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.05);color:var(--muted2);border:1px solid var(--border)}
+.wagon-bed-tag{font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(45,212,168,.12);color:var(--green);font-weight:600;border:1px solid var(--green-b)}
+/* ── Sapsan ── */
+.sapsan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin-bottom:16px}
+.sapsan-dep{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .18s cubic-bezier(.16,1,.3,1)}
+.sapsan-dep:hover{border-color:var(--border2);background:var(--card2)}
+.sapsan-dep.sel{border-color:var(--accent-b);background:var(--accent-g)}
+.sapsan-dep .dt{font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-.025em}
+.sapsan-dep .da{font-size:10px;color:var(--muted2);margin-top:2px}
+.sapsan-dep .dp{font-size:11px;font-weight:600;color:var(--accent);margin-top:4px}
+.sapsan-dep .dn{font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px}
+/* ── Info box ── */
+.info-box{background:rgba(91,155,213,.07);border:1px solid rgba(91,155,213,.18);border-radius:9px;padding:10px 14px;font-size:12px;color:#93C5FD;margin-top:14px;line-height:1.6}
+.info-box a{color:var(--accent)}
+/* ── Train Links ── */
+.train-links{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.train-link{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted2);text-decoration:none;border:1px solid var(--border);padding:5px 10px;border-radius:6px;transition:all .18s;font-weight:500}
+.train-link:hover{border-color:var(--border2);color:var(--text);background:var(--s2)}
+/* ── Animations ── */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseGlow{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.85;transform:scale(1.1)}}
+/* ── Mobile ── */
+@media(max-width:700px){
+  .app{flex-direction:column}.sidebar{width:100%;min-width:unset;height:auto;max-height:220px;border-right:none;border-bottom:1px solid var(--border)}
+  .main{height:calc(100vh - 220px)}.detail{padding:14px}.gallery{height:170px}.route-time .time{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sidebar">
+  <div class="header">
+    <div class="header-title">🚂 Москва ↔ Петербург</div>
+    <div class="header-sub">3–5 июля 2026 · выбери поезд</div>
+  </div>
+  <div class="filter-tabs">
+    <button class="ftab active" onclick="filt('all',this)">Все</button>
+    <button class="ftab" onclick="filt('night',this)">🌙 СВ</button>
+    <button class="ftab" onclick="filt('day',this)">⚡ День</button>
+  </div>
+  <div class="trains-list" id="list"></div>
+</div>
+<div class="main" id="main">
+  <div class="welcome"><div style="font-size:56px">🚂</div><h2>Выбери поезд слева</h2><p>Фото, расписание туда и обратно, типы вагонов и цены по каждому</p></div>
+</div>
+</div>
+<script>
+const IMG={
+  megapolis:['images/mega1.jpg','images/mega2.jpg','images/mega3.jpg','images/mega4.jpg'],
+  'red-arrow':['images/red1.jpg','images/red2.jpg','images/red3.jpg','images/red4.jpg'],
+  express004:['images/expr1.jpg'],
+  grand:['images/grand1.jpg','images/grand2.jpg','images/grand3.jpg'],
+  nightexpress:['images/night1.jpg'],
+  arktika:['images/arktika1.jpg'],
+  '2floor':['images/floor1.jpg','images/floor2.jpg'],
+  sapsan:['images/sap1.jpg','images/sap2.jpg','images/sap3.jpg','images/sap4.jpg'],
+  aurora:['images/aurora1.jpg'],
+  nevsky:['images/nevsky1.jpg'],
+};
+const RZD_THERE='https://ticket.rzd.ru/searchresults/v/1/2000000/2004000/2026-07-03';
+const RZD_BACK='https://ticket.rzd.ru/searchresults/v/1/2004000/2000000/2026-07-05';
+
+const T=[
+{id:'megapolis',type:'night',name:'Мегаполис',number:'020У / 019У',desc:'Тверской экспресс · ежедневно · 1 ост. Тверь',color:'#E87722',emoji:'🟠',doubleBed:false,
+ links:[{l:'Tutu.ru',u:'https://www.tutu.ru/poezda/%D1%84%D0%B8%D1%80%D0%BC%D0%B5%D0%BD%D0%BD%D1%8B%D0%B5/%D0%9C%D0%B5%D0%B3%D0%B0%D0%BF%D0%BE%D0%BB%D0%B8%D1%81'},{l:'poezdmegapolis.ru',u:'https://poezdmegapolis.ru'}],
+ there:{dep:'00:20',arr:'09:01',dur:'8ч 41м',date:'ночь 3→4 июля · Ленингр. вкз.',stops:'1 ост. Тверь',note:'⚠️ Отправление уже в субботу 4 июля (после полуночи)',
+   wagons:[{t:'СВ Бизнес',cl:'1Б',p:10678,bed:false,cap:'2 места в купе',feats:['Питание','Тапочки','Wi-Fi']},{t:'СВ Стандарт',cl:'1У',p:8500,bed:false,cap:'2 места в купе',feats:['Постельное','Вода']},{t:'Купе',cl:'2Т',p:3741,bed:false,cap:'4 места в купе',feats:['Питание','Гиг. набор']}]},
+ back:{dep:'22:50',arr:'07:07',dur:'8ч 17м',date:'5 июля (вс) · Московский вкз. СПб',stops:'1 ост. Тверь',
+   wagons:[{t:'СВ Бизнес',cl:'1Б',p:10178,bed:false,cap:'2 места в купе',feats:['Питание','Wi-Fi']},{t:'Купе',cl:'2Т',p:3741,bed:false,cap:'4 места в купе',feats:['Питание']}]}},
+{id:'red-arrow',type:'night',name:'Красная стрела',number:'002А / 001А',desc:'РЖД ФПК · с 1931 · ежедневно · без остановок',color:'#8B0000',emoji:'🔴',doubleBed:false,
+ links:[{l:'Tutu.ru',u:'https://www.tutu.ru/poezda/%D1%84%D0%B8%D1%80%D0%BC%D0%B5%D0%BD%D0%BD%D1%8B%D0%B5/%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%B0%D1%8F_%D1%81%D1%82%D1%80%D0%B5%D0%BB%D0%B0'},{l:'rzd.ru',u:'https://www.rzd.ru/ru/9319/page/51772?id=4'}],
+ there:{dep:'23:55',arr:'07:55',dur:'8ч 00м',date:'3 июля (пт) → 4 июля (сб) · Ленингр. вкз.',stops:'Без остановок',
+   wagons:[{t:'Люкс',cl:'1Т',p:17012,bed:false,cap:'2 места · 4 купе по 2',feats:['ТВ','Завтрак','Расшир. меню']},{t:'СВ',cl:'1Э',p:9000,bed:false,cap:'2 места · 8 купе по 2',feats:['Завтрак','ТВ']},{t:'Купе',cl:'2Э',p:3500,bed:false,cap:'4 места · 8 купе по 4',feats:['Завтрак']}]},
+ back:{dep:'23:55',arr:'07:55',dur:'8ч 00м',date:'5 июля (вс) → 6 июля (пн) · Московский вкз. СПб',stops:'Без остановок',
+   wagons:[{t:'Люкс',cl:'1Т',p:17012,bed:false,cap:'2 места в купе',feats:['ТВ','Завтрак']},{t:'СВ',cl:'1Э',p:9000,bed:false,cap:'2 места в купе',feats:['Завтрак']},{t:'Купе',cl:'2Э',p:3500,bed:false,cap:'4 места в купе',feats:['Завтрак']}]}},
+{id:'express004',type:'night',name:'Экспресс',number:'004А / 003А',desc:'РЖД ФПК · ежедневно · без остановок · 9 ч',color:'#1E40AF',emoji:'🔵',doubleBed:false,
+ links:[{l:'iRecommend',u:'https://irecommend.ru/content/firmennyi-poezd-ekspress-004-moskva-sankt-peterburg'},{l:'1520today.ru',u:'https://1520today.ru/trains/poezd-3-4-jekspress-naslednik-krasnoj-strely-s-odnomestnymi-kupe'}],
+ there:{dep:'23:30',arr:'08:30',dur:'9ч 00м',date:'3 июля (пт) → 4 июля (сб) · Ленингр. вкз.',stops:'Без остановок',note:'Есть и одноместные купе СВ. Проверь наличие на дату на rzd.ru',
+   wagons:[{t:'VIP 1 класс',cl:'1В',p:14000,bed:false,cap:'1-2 места',feats:['Горячее питание','ТВ','Умывальник']},{t:'СВ',cl:'1Э',p:9500,bed:false,cap:'2 места в купе',feats:['Питание','ТВ','Умывальник']},{t:'Купе',cl:'2Э',p:4000,bed:false,cap:'4 места в купе',feats:['Питание']}]},
+ back:{dep:'23:30',arr:'08:30',dur:'9ч 00м',date:'5 июля (вс) → 6 июля (пн)',stops:'Без остановок',
+   wagons:[{t:'VIP 1 класс',cl:'1В',p:14000,bed:false,cap:'1-2 места',feats:['Питание','ТВ']},{t:'СВ',cl:'1Э',p:9500,bed:false,cap:'2 места в купе',feats:['Питание','ТВ']},{t:'Купе',cl:'2Э',p:4000,bed:false,cap:'4 места в купе',feats:['Питание']}]}},
+{id:'grand',type:'night',name:'Гранд Экспресс',number:'054А / 053',desc:'ГрандСервисЭкспресс · отель на колёсах · ежедневно',color:'#7C3AED',emoji:'💜',doubleBed:true,
+ links:[{l:'grandexpress.ru',u:'https://grandexpress.ru'},{l:'1520today.ru — фото',u:'https://1520today.ru/trains/grand-jekspress-kak-vygljadit-iznutri-samyj-prestizhnyj-poezd-kotoryj-kursiruet-iz-peterburga-v-moskvu'}],
+ there:{dep:'23:40',arr:'08:53',dur:'9ч 13м',date:'3 июля (пт) → 4 июля (сб) · Ленингр. вкз.',stops:'Без остановок',note:'Трансфер от поезда включён в СВ и выше. Бизнес-зал на Московском вокзале.',
+   wagons:[{t:'Люкс Гранд 1И',cl:'1И',p:51451,bed:true,cap:'купе целиком · диван→110см',feats:['Душ+туалет','Ужин+завтрак','Трансфер']},{t:'СВ Премиум',cl:'1Е',p:18000,bed:true,cap:'купе целиком · диван→100см',feats:['Умывальник','Завтрак','Трансфер']},{t:'СВ Комфорт',cl:'1Б',p:10953,bed:false,cap:'2 места в купе',feats:['ТВ','Завтрак','Трансфер']},{t:'Купе Стандарт+',cl:'2Т',p:5184,bed:false,cap:'4 места в купе',feats:['Завтрак','ТВ']}]},
+ back:{dep:'23:49',arr:'08:40',dur:'~8ч 51м',date:'5 июля (вс) → 6 июля (пн) · Московский вкз. СПб',stops:'Без остановок',
+   wagons:[{t:'Люкс Гранд 1И',cl:'1И',p:51451,bed:true,cap:'купе целиком · диван→110см',feats:['Душ+туалет','Ужин+завтрак','Трансфер']},{t:'СВ Премиум',cl:'1Е',p:18000,bed:true,cap:'купе целиком · диван→100см',feats:['Умывальник','Завтрак','Трансфер']},{t:'СВ Комфорт',cl:'1Б',p:10953,bed:false,cap:'2 места в купе',feats:['ТВ','Завтрак','Трансфер']},{t:'Купе',cl:'2Т',p:5184,bed:false,cap:'4 места в купе',feats:['Завтрак']}]}},
+{id:'nightexpress',type:'night',name:'Ночной экспресс',number:'022А / 021А',desc:'Тверской экспресс · новый 2023 · чёрный поезд со звёздами',color:'#0EA5E9',emoji:'🌙',doubleBed:false,
+ links:[{l:'nightexpress.ru',u:'https://nightexpress.ru'},{l:'1520today.ru',u:'https://1520today.ru/trains/chernyj-chastnyj-poezd-s-plotnymi-podushkami-nochnoj-jekspress-21-22-peterburg-moskva'}],
+ there:{dep:'00:25',arr:'08:53',dur:'8ч 28м',date:'ночь 3→4 июля · Ленингр. вкз.',stops:'Без остановок',note:'Бизнес-зал для СВ на Московском вокзале. Отправление уже в субботу.',
+   wagons:[{t:'СВ',cl:'1Б',p:13023,bed:false,cap:'2 места в купе',feats:['Дор. набор','Бизнес-зал','Wi-Fi']},{t:'Купе',cl:'2Т',p:4938,bed:false,cap:'4 места в купе',feats:['Гиг. набор','Wi-Fi']}]},
+ back:{dep:'уточни',arr:'',dur:'~8ч 30м',date:'5 июля (вс) — уточни 021А',stops:'',
+   wagons:[{t:'СВ',cl:'1Б',p:13023,bed:false,cap:'2 места в купе',feats:['Wi-Fi']},{t:'Купе',cl:'2Т',p:4938,bed:false,cap:'4 места в купе',feats:['Wi-Fi']}]}},
+{id:'arktika',type:'night',name:'Арктика',number:'016А (туда)',desc:'РЖД ФПК · транзит Мурманск→Москва · ⚠️ ЛАДОЖСКИЙ вокзал',color:'#06B6D4',emoji:'🧊',doubleBed:false,warn:'⚠️ Прибывает на ЛАДОЖСКИЙ вокзал (не Московский) — от центра СПб далеко!',
+ links:[{l:'РЖД',u:'https://www.rzd.ru'}],
+ there:{dep:'00:46',arr:'09:17',dur:'8ч 31м',date:'ночь 3→4 июля · Ленингр. → Ладожский СПб!',stops:'Транзитный',note:'⚠️ ЛАДОЖСКИЙ вокзал, не Московский!',
+   wagons:[{t:'СВ',cl:'1Э',p:16495,bed:false,cap:'2 места в купе',feats:['Постельное','Дор. набор']},{t:'Купе',cl:'2Э',p:5777,bed:false,cap:'4 места в купе',feats:['Постельное']},{t:'Плацкарт',cl:'3Э',p:2466,bed:false,cap:'открытый вагон',feats:['Постельное']}]},
+ back:{dep:'нет',arr:'',dur:'',date:'Арктика идёт Мурманск→Москва, обратного рейса нет',stops:'',wagons:[]}},
+{id:'2floor',type:'night',name:'Двухэтажный',number:'026А / 025А · Смена',desc:'РЖД ФПК · не ходит в пн и ср · ранний приезд 06:26',color:'#16A34A',emoji:'🟢',doubleBed:false,
+ links:[{l:'1520today.ru',u:'https://1520today.ru/trains/dvuhjetazhnyj-poezd-5-6-sankt-peterburg-moskva-vagony-raspisanie-bilety-istorija'}],
+ there:{dep:'22:50',arr:'06:26',dur:'7ч 36м',date:'3 июля (пт) · Ленингр. вкз.',stops:'Несколько ост.',note:'⚠️ Не ходит пн и ср. Пятница ОК. Приезд в 06:26 — раньше всех!',
+   wagons:[{t:'СВ 2-этажный',cl:'1Э',p:11000,bed:false,cap:'2 места в купе',feats:['ЖК-экран','2 этаж']},{t:'Купе 2-этажный',cl:'2Э',p:4000,bed:false,cap:'4 места в купе',feats:['2 этаж']}]},
+ back:{dep:'~23:36',arr:'07:45',dur:'~8ч',date:'5 июля (вс) · Московский вкз. СПб',stops:'Несколько ост.',
+   wagons:[{t:'СВ 2-этажный',cl:'1Э',p:11000,bed:false,cap:'2 места в купе',feats:['ЖК-экран']},{t:'Купе 2-этажный',cl:'2Э',p:4000,bed:false,cap:'4 места в купе',feats:['Постельное']}]}},
+{id:'sapsan',type:'day',sapsan:true,name:'Сапсан',number:'754А–784А',desc:'РЖД ДОСС · высокоскоростной · 3ч 47м – 4ч 20м',color:'#F59E0B',emoji:'⚡',doubleBed:false,
+ links:[{l:'ticket.rzd.ru',u:'https://ticket.rzd.ru'},{l:'Классы мест',u:'https://pass.rzd.ru/static/public/ru?STRUCTURE_ID=5338'}],
+ thereDeps:[{n:'754А',dep:'05:45',arr:'09:32',dur:'3:47',p:'от 2 236₽'},{n:'756А',dep:'06:50',arr:'10:49',dur:'3:59',p:'от 1 948₽'},{n:'758А',dep:'07:00',arr:'11:10',dur:'4:10',p:'от 2 890₽'},{n:'760А',dep:'09:30',arr:'13:28',dur:'3:58',p:'от 2 890₽'},{n:'762А',dep:'09:40',arr:'13:50',dur:'4:10',p:'от 3 016₽'},{n:'766А',dep:'11:35',arr:'15:30',dur:'3:55',p:'от 2 700₽'},{n:'768А',dep:'13:30',arr:'17:30',dur:'4:00',p:'от 2 700₽'},{n:'772А',dep:'15:15',arr:'19:20',dur:'4:05',p:'от 2 700₽'},{n:'776А',dep:'17:21',arr:'21:21',dur:'4:00',p:'от 3 500₽'},{n:'780А',dep:'19:30',arr:'23:49',dur:'4:19',p:'от 4 200₽'},{n:'784А',dep:'21:00',arr:'00:56+',dur:'3:56',p:'от 5 000₽'}],
+ backDeps:[{n:'753А',dep:'06:00',arr:'09:52',dur:'3:52',p:'от 1 800₽'},{n:'757А',dep:'08:00',arr:'11:52',dur:'3:52',p:'от 2 000₽'},{n:'761А',dep:'10:00',arr:'13:52',dur:'3:52',p:'от 2 200₽'},{n:'769А',dep:'14:00',arr:'17:50',dur:'3:50',p:'от 2 400₽'},{n:'773А',dep:'16:00',arr:'19:50',dur:'3:50',p:'от 2 900₽'},{n:'777А',dep:'17:10',arr:'21:00',dur:'3:50',p:'от 3 200₽'},{n:'779А',dep:'19:00',arr:'22:52',dur:'3:52',p:'от 3 500₽'},{n:'785А',dep:'21:00',arr:'00:56+',dur:'3:56',p:'от 4 500₽'}],
+ wagons:[{t:'Базовый',cl:'3Б',p:2236,bed:false,cap:'кресла 2+2',feats:['Без розеток']},{t:'Эконом',cl:'2Б',p:3000,bed:false,cap:'кресла 2+2',feats:['Розетки','Столик']},{t:'Эконом+',cl:'2Э',p:3800,bed:false,cap:'кресла 2+2',feats:['Розетки','Доп. место']},{t:'Бизнес',cl:'1Б',p:6000,bed:false,cap:'кресла 2+1',feats:['Питание','Розетки']},{t:'Первый',cl:'1В',p:15000,bed:false,cap:'кресла 2+1',feats:['Ужин/обед','Максимум места']}]},
+{id:'aurora',type:'day',name:'Аврора',number:'742У / 740У',desc:'РЖД ФПК · 6 ч · дешевле Сапсана',color:'#8B5CF6',emoji:'🌅',doubleBed:false,
+ links:[{l:'РЖД',u:'https://www.rzd.ru'},{l:'1520today.ru',u:'https://1520today.ru/news/avrora-skorostnoj-poezd-iz-sovetskogo-proshlogo-vozvrashhaetsja-na-liniju'}],
+ thereDeps:[{n:'742У',dep:'06:00',arr:'12:03',dur:'6:03',p:'от 927₽'},{n:'740У',dep:'06:30',arr:'13:06',dur:'6:36',p:'от 927₽'}],
+ backDeps:[{n:'741У',dep:'17:00',arr:'23:03',dur:'6:03',p:'от 927₽'},{n:'739У',dep:'17:30',arr:'00:06+',dur:'6:36',p:'от 927₽'}],
+ wagons:[{t:'СВ',cl:'1Э',p:10178,bed:false,cap:'2 места в купе',feats:['Постельное']},{t:'Купе',cl:'2Э',p:4718,bed:false,cap:'4 места в купе',feats:['Постельное']},{t:'Сидячий',cl:'С',p:927,bed:false,cap:'кресла',feats:['Дёшево']}]},
+{id:'nevsky',type:'day',name:'Невский экспресс',number:'748А / 747А',desc:'РЖД ФПК · 4–6ч · только сидячий',color:'#EC4899',emoji:'💗',doubleBed:false,
+ links:[{l:'1520today.ru',u:'https://1520today.ru/trains/rossijskij-konkurent-sapsana-vse-o-nevskom-jekspress-glavnom-skorostnom-poezde-fpk'}],
+ thereDeps:[{n:'748А',dep:'06:30',arr:'12:45',dur:'6:15',p:'от 1 215₽'}],
+ backDeps:[{n:'747А',dep:'19:40',arr:'23:48',dur:'4:08',p:'от 1 215₽'}],
+ wagons:[{t:'Сидячий',cl:'С',p:1215,bed:false,cap:'кресла / купе 3+3',feats:['Розетки','Быстро']}]}
+];
+
+let sel=null,flt='all',pi=0,sapT=null,sapB=null;
+function filt(f,b){flt=f;document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('active'));b.classList.add('active');rlist();}
+function rlist(){
+  const el=document.getElementById('list');
+  let h='';
+  if(flt!=='day'){h+='<div class="section-label">🌙 Ночные · со спальным вагоном</div>';T.filter(t=>t.type==='night').forEach(t=>h+=item(t));}
+  if(flt!=='night'){h+='<div class="section-label">⚡ Дневные · сидячий</div>';T.filter(t=>t.type==='day').forEach(t=>h+=item(t));}
+  el.innerHTML=h;el.querySelectorAll('.train-item').forEach(e=>e.onclick=()=>pick(e.dataset.id));
+}
+function imgTag(srcs,cls,emoji,alt){
+  if(!srcs||!srcs.length)return`<div class="${cls}">${emoji}</div>`;
+  let chain='';
+  for(let i=srcs.length-1;i>=1;i--){chain=`this.onerror=function(){${chain||"this.style.display='none'"}};this.src='${srcs[i]}';`;}
+  if(srcs.length===1)chain="this.style.display='none'";
+  return`<img src="${srcs[0]}" alt="${alt}" onerror="${chain}">`;
+}
+function item(t){
+  const isSel=sel===t.id,srcs=IMG[t.id]||[];
+  const dep=t.type==='night'?(t.there?.dep||''):(t.thereDeps?.[0]?.dep||'');
+  const price=t.type==='night'&&t.there?.wagons?.[0]?`от ${Math.floor(t.there.wagons[0].p/1000)}к ₽`:(t.thereDeps?.[0]?.p||'');
+  return`<div class="train-item${isSel?' selected':''}" data-id="${t.id}">
+    <div class="train-thumb" style="background:${t.color}22">
+      <div class="train-thumb-fb" style="color:${t.color}">${t.emoji}</div>
+      ${imgTag(srcs,'train-thumb-fb-x',t.emoji,t.name)}
+    </div>
+    <div class="train-item-info"><div class="train-item-name">${t.doubleBed?'<span class="double-dot"></span>':''}${t.name}</div><div class="train-item-sub">${t.number}${dep?' · '+dep:''}</div></div>
+    ${price?`<div class="train-item-price">${price}</div>`:''}
+  </div>`;
+}
+function pick(id){
+  sel=id;pi=0;sapT=null;sapB=null;
+  const t=T.find(x=>x.id===id),m=document.getElementById('main');
+  if(t&&m)m.style.background=`radial-gradient(ellipse 700px 450px at 80% -8%,${t.color}10 0%,var(--bg) 52%)`;
+  rlist();detail();
+}
+function detail(){
+  const t=T.find(x=>x.id===sel);if(!t)return;
+  const srcs=(IMG[t.id]||[]);
+  const caps=['Внешний вид','СВ / интерьер','Ещё фото','Ещё фото'];
+  const slides=srcs.length?srcs.map((s,i)=>`<div class="gallery-slide" style="background:${t.color}22"><div class="gallery-slide-fb">${t.emoji}</div>${imgTag([s],'',t.emoji,t.name+' '+(i+1))}<div class="gallery-slide-ov"></div><div class="gallery-cap">${caps[i]||t.name}</div></div>`).join(''):`<div class="gallery-slide" style="background:${t.color}33"><div class="gallery-slide-fb" style="opacity:1">${t.emoji}</div></div>`;
+  const dots=srcs.length>1?srcs.map((_,i)=>`<div class="gallery-dot${i===0?' active':''}" onclick="sp(${i})"></div>`).join(''):'';
+  const navs=srcs.length>1?`<button class="gallery-nav gallery-prev" onclick="slp(-1)">‹</button><button class="gallery-nav gallery-next" onclick="slp(1)">›</button>`:'';
+  const m=document.getElementById('main');
+  m.innerHTML=`<div class="detail">
+    <div class="gallery"><div id="gs" class="gallery-slides">${slides}</div>${navs}${dots?`<div class="gallery-dots">${dots}</div>`:''}${t.doubleBed?'<div class="double-tag">✅ Двуспальная кровать</div>':''}</div>
+    <div class="train-header"><div class="train-header-left"><h2>${t.name}</h2><div class="train-num">${t.number}</div><div class="train-desc">${t.desc}</div></div>${t.doubleBed?'<span class="badge-double">🛏 Двуспалка есть</span>':''}</div>
+    ${t.warn?`<div class="warn-box"><span>⚠️</span><span>${t.warn}</span></div>`:''}
+    ${t.type==='night'?`<div class="couple-box"><span>🛏</span><span><b>Чтобы быть вдвоём в одном купе:</b> в СВ купе всего 2 места (нижнее + верхнее) — купив оба, вы занимаете купе целиком, никого чужого не будет. На схеме РЖД выбирайте 2 места с <b>одинаковым номером купе</b>.${t.doubleBed?' В классах СВ Премиум и Люкс купе и так продаётся целиком — диван раскладывается в двуспальную кровать.':''}</span></div>`:''}
+    <div class="dir-tabs"><div class="dir-tab active" onclick="st(this,'there')">→ Туда · 3 июля</div><div class="dir-tab" onclick="st(this,'back')">← Обратно · 5 июля</div></div>
+    <div class="dir-content active" id="d-there">${dir(t,'there')}</div>
+    <div class="dir-content" id="d-back">${dir(t,'back')}</div>
+    <div class="train-links">${(t.links||[]).map(l=>`<a class="train-link" href="${l.u}" target="_blank">↗ ${l.l}</a>`).join('')}</div>
+  </div>`;
+  m.style.background=`radial-gradient(ellipse 700px 450px at 80% -8%,${t.color}10 0%,var(--bg) 52%)`;
+}
+function dir(t,d){
+  const rzd=d==='there'?RZD_THERE:RZD_BACK;
+  if(t.sapsan){
+    const deps=d==='there'?t.thereDeps:t.backDeps,s=d==='there'?sapT:sapB;
+    const ds=d==='there'?'3 июля (пт) · Ленинградский вкз.':'5 июля (вс) · Московский вкз. СПб';
+    return`<div style="font-size:11px;color:var(--muted2);margin-bottom:12px">📍 ${ds} &nbsp;⚡ 3ч 47м – 4ч 20м</div>
+      <div class="wagons-label">Выбери рейс</div>
+      <div class="sapsan-grid">${deps.map(x=>`<div class="sapsan-dep${s===x.n?' sel':''}" onclick="ss('${d}','${x.n}')"><div class="dt">${x.dep}</div><div class="da">→ ${x.arr} (${x.dur})</div><div class="dp">${x.p}</div><div class="dn">${x.n}</div></div>`).join('')}</div>
+      ${wag(t.wagons,rzd)}
+      <div class="info-box">💡 Цены динамические. Утренние рейсы дешевле вечерних пятничных.</div>`;
+  }
+  const x=t[d];
+  if(!x||!x.dep||x.dep==='нет'||x.dep==='уточни')return`<div class="info-box">${d==='back'&&t.id==='arktika'?'Арктика идёт только Мурманск→Москва. Для обратного пути выбери другой поезд.':d==='back'&&t.id==='nightexpress'?'Уточни расписание 021А на <a href="https://nightexpress.ru" target="_blank">nightexpress.ru</a>.':'Данные обратного рейса недоступны.'}</div>`;
+  return`<div class="route-card"><div class="route-times"><div class="route-time"><div class="time">${x.dep}</div><div class="city">${d==='there'?'Москва':'Санкт-Петербург'}</div></div><div class="route-line"><div class="route-line-bar"></div><div class="route-dur">${x.dur}</div></div><div class="route-time"><div class="time">${x.arr}</div><div class="city">${d==='there'?'Санкт-Петербург':'Москва'}</div></div></div><div class="route-meta"><span>📅 ${x.date}</span><span>🛑 ${x.stops||'—'}</span></div>${x.note?`<div class="note-box">${x.note}</div>`:''}</div>${wag(x.wagons||[],rzd)}`;
+}
+function wag(ws,rzd){
+  if(!ws.length)return'';
+  return`<div class="wagons-head"><div class="wagons-label">Типы вагонов · цена за 1 чел</div><a class="check-btn" href="${rzd}" target="_blank">🔍 Проверить свободные места на rzd.ru</a></div>
+    <div class="avail-note">Состав и цены — типовые. Живую наличность мест на дату смотри по кнопке (откроется поиск РЖД).</div>
+    <div class="wagons-grid">${ws.map(w=>`<div class="wagon-card${w.bed?' bed':''}"><div class="wagon-type">${w.t}</div><div class="wagon-class">Класс ${w.cl}</div><div class="wagon-price">${w.p.toLocaleString('ru')} ₽</div><div class="wagon-per">за 1 пассажира</div><div class="wagon-total">На 2 чел: ~${(w.p*2).toLocaleString('ru')} ₽</div><div class="wagon-cap">👥 ${w.cap}</div><div class="wagon-feats">${w.bed?'<span class="wagon-bed-tag">🛏 Двуспалка</span>':''}${w.feats.map(f=>`<span>${f}</span>`).join('')}</div></div>`).join('')}</div>`;
+}
+function slp(d){const t=T.find(x=>x.id===sel);const s=(IMG[t.id]||[]);if(!s.length)return;pi=(pi+d+s.length)%s.length;sp(pi);}
+function sp(i){pi=i;const g=document.getElementById('gs');if(g)g.style.transform=`translateX(-${i*100}%)`;document.querySelectorAll('.gallery-dot').forEach((d,x)=>d.classList.toggle('active',x===i));}
+function st(el,tab){document.querySelectorAll('.dir-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.dir-content').forEach(t=>t.classList.remove('active'));el.classList.add('active');document.getElementById('d-'+tab).classList.add('active');}
+function ss(d,n){if(d==='there')sapT=n;else sapB=n;detail();setTimeout(()=>{document.querySelectorAll('.dir-tab').forEach(t=>{if((d==='there'&&t.textContent.includes('Туда'))||(d==='back'&&t.textContent.includes('Обратно')))t.click();});},10);}
+rlist();
+</script>
+</body>
+</html>
